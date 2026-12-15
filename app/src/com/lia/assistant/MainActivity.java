@@ -136,7 +136,11 @@ public class MainActivity extends Activity {
         immersive();
 
         prefs = getSharedPreferences("lia", MODE_PRIVATE);
-        Loc.setLang(prefs.getString("lang", "en"));
+        // 首次启动跟随系统语言；未收录的语言回退英文
+        String sysLang = java.util.Locale.getDefault().getLanguage();
+        String defLang = "en";
+        for (String c : Loc.CODES) if (c.equals(sysLang)) { defLang = c; break; }
+        Loc.setLang(prefs.getString("lang", defLang));
         apiKey = prefs.getString("apiKey", "");
         model = prefs.getString("model", "deepseek-chat");
         baseUrl = prefs.getString("baseUrl", "https://api.deepseek.com");
@@ -167,7 +171,7 @@ public class MainActivity extends Activity {
         startBreathing();
 
         hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Diag.log("===== 启动 v1.28 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        Diag.log("===== 启动 v1.29 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " · SDK" + android.os.Build.VERSION.SDK_INT
                 + " · 有Key=" + (!apiKey.isEmpty()) + " · 麦克风=" + hasMic + " · 常驻监听=" + alwaysListen);
         probeRecognitionService();

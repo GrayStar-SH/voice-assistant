@@ -11,7 +11,7 @@ APP="$ROOT/app"
 BUILD="$ROOT/build"
 OUT="$ROOT/out"
 APK_NAME="语音助手.apk"
-VER="1.28"
+VER="1.29"
 VO="$ROOT/vosk"
 
 mkdir -p "$OUT"
@@ -30,7 +30,7 @@ echo "[2/6] 链接资源 + 清单"
   --java "$BUILD/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 29 \
+  --version-code 30 \
   --version-name "$VER" \
   "$BUILD/res.zip"
 
