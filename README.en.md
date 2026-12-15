@@ -17,7 +17,7 @@
 
 - **Offline speech**: Vosk `vosk-model-small-cn-0.22` + `AudioRecord`; say the wake word (default 「会长」) and it starts listening, auto-stops on silence
 - **Any AI provider**: any OpenAI-compatible endpoint (DeepSeek / OpenAI / OpenRouter / Zhipu / Qwen / local Ollama); base URL, model and key are configurable
-- **UI languages**: follows the system language on first run (falls back to English), switchable in settings; English / 简体中文 / 日本語 built in, plus 16 more selectable (UI falls back to English, AI reply and TTS follow the choice)
+- **UI languages**: English by default, switchable in settings; English / 简体中文 / 日本語 built in, plus 16 more selectable (UI falls back to English, AI reply and TTS follow the choice)
 - **Persona import**: load a persona (system prompt) from a txt/json file
 - **Fullscreen portrait**: 6 expression sprites with cross-fade
 - **TTS**: pick the system engine and voice, adjust pitch/rate live

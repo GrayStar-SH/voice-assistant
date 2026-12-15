@@ -136,11 +136,8 @@ public class MainActivity extends Activity {
         immersive();
 
         prefs = getSharedPreferences("lia", MODE_PRIVATE);
-        // 首次启动跟随系统语言；未收录的语言回退英文
-        String sysLang = java.util.Locale.getDefault().getLanguage();
-        String defLang = "en";
-        for (String c : Loc.CODES) if (c.equals(sysLang)) { defLang = c; break; }
-        Loc.setLang(prefs.getString("lang", defLang));
+        // 默认英文（用户明确要求）；可在设置里切换
+        Loc.setLang(prefs.getString("lang", "en"));
         apiKey = prefs.getString("apiKey", "");
         model = prefs.getString("model", "deepseek-chat");
         baseUrl = prefs.getString("baseUrl", "https://api.deepseek.com");
@@ -171,7 +168,7 @@ public class MainActivity extends Activity {
         startBreathing();
 
         hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Diag.log("===== 启动 v1.30 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        Diag.log("===== 启动 v1.31 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " · SDK" + android.os.Build.VERSION.SDK_INT
                 + " · 有Key=" + (!apiKey.isEmpty()) + " · 麦克风=" + hasMic + " · 常驻监听=" + alwaysListen);
         probeRecognitionService();
@@ -390,7 +387,7 @@ public class MainActivity extends Activity {
         inputBar.setPadding(dp(8), dp(4), dp(6), dp(4));
 
         inputBox = new EditText(this);
-        inputBox.setHint("对会长说点什么…");
+        inputBox.setHint(Loc.tr("对会长说点什么…"));
         inputBox.setHintTextColor(0x66FFFFFF);
         inputBox.setTextColor(0xFFF2F6FF);
         inputBox.setTextSize(15f);
@@ -631,7 +628,7 @@ public class MainActivity extends Activity {
                 pendingExpr = null;
                 prefs.edit().putString("expr_" + expr, uri.toString()).apply();
                 showExpression(expr, true);
-                Toast.makeText(this, "「" + expr + "」的差分换好了", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "「" + expr + Loc.tr("」的差分换好了"), Toast.LENGTH_SHORT).show();
             } else {
                 prefs.edit().putString("portrait", uri.toString()).apply();
                 showExpression(currentExpr, false);
@@ -781,7 +778,7 @@ public class MainActivity extends Activity {
 
         if (voiceBroken) {
             setStatus(Loc.tr("⚠ 语音不可用"));
-            setTarget("老师……语音识别在这台手机上没法用。\n用下面的输入栏跟我说吧，我一样听得见。");
+            setTarget(Loc.tr("老师……语音识别在这台手机上没法用。\n用下面的输入栏跟我说吧，我一样听得见。"));
             return;
         }
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
@@ -797,7 +794,7 @@ public class MainActivity extends Activity {
         if (tryVoiceActivity(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)) return;
 
         setStatus("⚠ 没有可用的语音识别");
-        setTarget("老师……这台手机没有可用的语音识别服务。先用下面的输入栏跟我说话吧。");
+        setTarget(Loc.tr("老师……这台手机没有可用的语音识别服务。先用下面的输入栏跟我说话吧。"));
     }
 
     private boolean tryVoiceActivity(String action) {
@@ -997,7 +994,7 @@ public class MainActivity extends Activity {
             if (consecErrors >= 4 || voiceBroken) {
                 voiceBroken = true;
                 setStatus("⚠ 语音识别不可用（" + error + "）");
-                setTarget("老师……这台手机的语音识别没响应。\n先用下面的输入栏跟我说吧。");
+                setTarget(Loc.tr("老师……这台手机的语音识别没响应。\n先用下面的输入栏跟我说吧。"));
                 Diag.log("语音: 连续失败，已停止重试");
                 return;
             }
@@ -1065,7 +1062,7 @@ public class MainActivity extends Activity {
                 userLine.setText("");
                 setStatus(alwaysListen ? Loc.tr("💤 叫「") + wakeWord + "」唤醒" : Loc.tr("🎤 点屏幕说话"));
                 showExpression("困倦", true);
-                setTarget("……（会长去休息了。想我了就再叫我一声）");
+                setTarget(Loc.tr("……（会长去休息了。想我了就再叫我一声）"));
             }
             h.postDelayed(this, 5000);
         }
@@ -1076,7 +1073,7 @@ public class MainActivity extends Activity {
     private void ask(final String text) {
         Diag.log("提问: " + text + " · key=" + (!apiKey.isEmpty()));
         if (apiKey.isEmpty()) {
-            setTarget("老师，我还没有钥匙……\n请点右上角的齿轮，把 DeepSeek 的 API Key 填进去。");
+            setTarget(Loc.tr("老师，我还没有钥匙……\n请点右上角的齿轮，把 DeepSeek 的 API Key 填进去。"));
             return;
         }
         busy = true;
@@ -1109,7 +1106,7 @@ public class MainActivity extends Activity {
                 Diag.log("显示: 情绪=" + (pe[0] == null ? "无" : pe[0]) + " · 正文 " + pe[1].length() + " 字");
                 if (pe[0] != null) showExpression(pe[0], true);
                 streamTo(pe[1]);
-                if (pe[1].isEmpty()) setTarget("……（会长张了张嘴，没说出话）");
+                if (pe[1].isEmpty()) setTarget(Loc.tr("……（会长张了张嘴，没说出话）"));
                 appendHistory("assistant", pe[1]);
                 speakThen(pe[1], () -> {
                     if (voiceOn && vosk != null) {
@@ -1213,7 +1210,7 @@ public class MainActivity extends Activity {
                 names[i] = e.label + "（" + e.name + "）";
             }
             new AlertDialog.Builder(this)
-                    .setTitle("语音合成引擎")
+                    .setTitle(Loc.tr("语音合成引擎"))
                     .setItems(names, (d, w) -> {
                         prefs.edit().putString("ttsEngine", list.get(w).name).apply();
                         Diag.log("TTS: 切换引擎 " + list.get(w).name);
@@ -1489,7 +1486,7 @@ public class MainActivity extends Activity {
                 else startVoice();
             } else {
                 setStatus(Loc.tr("⚠ 没有麦克风权限"));
-                setTarget("老师……没有麦克风权限，我就听不见您了。\n可以再去设置里给我一次机会。");
+                setTarget(Loc.tr("老师……没有麦克风权限，我就听不见您了。\n可以再去设置里给我一次机会。"));
             }
         }
     }
@@ -1628,7 +1625,7 @@ public class MainActivity extends Activity {
         TextView title = new TextView(this);
         String tName = Loc.tr("回忆");
         JSONObject cur = findSession(sessionId);
-        if (cur != null) tName = "回忆 · " + cur.optString("title", Loc.tr("新的对话"));
+        if (cur != null) tName = Loc.tr("回忆 · ") + cur.optString("title", Loc.tr("新的对话"));
         title.setText(tName);
         title.setTextSize(17f);
         title.setTextColor(uiText);
@@ -1702,7 +1699,7 @@ public class MainActivity extends Activity {
         String[] items = new String[EXPRS.length];
         for (int i = 0; i < EXPRS.length; i++) {
             String saved = prefs.getString("expr_" + EXPRS[i], null);
-            items[i] = EXPRS[i] + (saved == null ? "　（用主立绘）" : "　（已设置）");
+            items[i] = EXPRS[i] + (saved == null ? Loc.tr("　（用主立绘）") : Loc.tr("　（已设置）"));
         }
         new AlertDialog.Builder(this)
                 .setTitle(Loc.tr("给表情指定差分图片"))
@@ -2161,7 +2158,7 @@ public class MainActivity extends Activity {
                             Uri.parse("package:" + getPackageName()));
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
-                    Toast.makeText(this, Loc.tr("在「权限 → 麦克风」里选允许"), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, Loc.tr(Loc.tr("在「权限 → 麦克风」里选允许")), Toast.LENGTH_LONG).show();
                 } catch (Exception e) {
                     Toast.makeText(this, Loc.tr("打不开系统设置"), Toast.LENGTH_SHORT).show();
                 }
@@ -2178,7 +2175,7 @@ public class MainActivity extends Activity {
 
         String engNow = prefs.getString("ttsEngine", "");
         TextView ttsLabel = new TextView(this);
-        ttsLabel.setText(engNow.isEmpty() ? Loc.tr("语音合成（系统默认）") : "语音合成（" + engNow + "）");
+        ttsLabel.setText(engNow.isEmpty() ? Loc.tr("语音合成（系统默认）") : Loc.tr("语音合成（") + engNow + "）");
         ttsLabel.setTextSize(12f);
         ttsLabel.setTextSize(13f);
         ttsLabel.setTextColor(0xCCEAF2FF);

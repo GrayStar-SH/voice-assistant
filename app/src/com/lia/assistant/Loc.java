@@ -123,6 +123,22 @@ public final class Loc {
         en("语音包：", "Voice pack: ");
         en("设置已保存", "Settings saved");
 
+
+        en("对会长说点什么…", "Say something...");
+        en("……（会长去休息了。想我了就再叫我一声）", "... (President went to rest. Call me when you miss me.)");
+        en("……（会长张了张嘴，没说出话）", "... (President opened her mouth but said nothing.)");
+        en("老师……没有麦克风权限，我就听不见您了。\\n可以再去设置里给我一次机会。", "Teacher... I need microphone permission to hear you.\\nGive me another chance in Settings.");
+        en("老师……语音识别在这台手机上没法用。\\n用下面的输入栏跟我说吧，我一样听得见。", "Teacher... voice recognition doesn't work on this phone.\\nUse the input bar below — I can hear you just fine.");
+        en("老师……这台手机没有可用的语音识别服务。先用下面的输入栏跟我说话吧。", "Teacher... this phone has no usable speech recognition service. Use the input bar below for now.");
+        en("老师……这台手机的语音识别没响应。\\n先用下面的输入栏跟我说吧。", "Teacher... speech recognition isn't responding on this phone.\\nUse the input bar below.");
+        en("老师，我还没有钥匙……\\n请点右上角的齿轮，把 DeepSeek 的 API Key 填进去。", "Teacher, I don't have a key yet...\\nTap the gear at the top right and enter your API key.");
+        en("语音合成引擎", "Speech engine");
+        en("语音合成（", "Speech (");
+        en("　（已设置）", "  (set)");
+        en("　（用主立绘）", "  (main portrait)");
+        en("」的差分换好了", "\" sprite updated");
+        en("回忆 · ", "Memory · ");
+
         // ---------- 日本語 ----------
         ja("语言", "言語");
         ja("日志", "ログ");
@@ -219,7 +235,25 @@ public final class Loc {
         ja(" · 朗读 ", " · 読み上げ ");
         ja("语音包：", "音声パック：");
         ja("设置已保存", "設定を保存しました");
+
+        ja("对会长说点什么…", "何か話しかけて…");
+        ja("……（会长去休息了。想我了就再叫我一声）", "…（会長は休憩中。呼びたいときは呼んでください）");
+        ja("……（会长张了张嘴，没说出话）", "…（会長は口を開いたが、何も言わなかった）");
+        ja("老师……没有麦克风权限，我就听不见您了。\\n可以再去设置里给我一次机会。", "先生…マイク権限がないと聞こえません。\\n設定でもう一度チャンスをください。");
+        ja("老师……语音识别在这台手机上没法用。\\n用下面的输入栏跟我说吧，我一样听得见。", "先生…この端末では音声認識が使えません。\\n下の入力欄で話しかけてください。");
+        ja("老师……这台手机没有可用的语音识别服务。先用下面的输入栏跟我说话吧。", "先生…この端末には使える音声認識サービスがありません。下の入力欄で話してください。");
+        ja("老师……这台手机的语音识别没响应。\\n先用下面的输入栏跟我说吧。", "先生…音声認識が応答しません。\\n下の入力欄で話してください。");
+        ja("老师，我还没有钥匙……\\n请点右上角的齿轮，把 DeepSeek 的 API Key 填进去。", "先生、まだ鍵がありません…\\n右上の歯車から API キーを入力してください。");
+        ja("语音合成引擎", "音声合成エンジン");
+        ja("语音合成（", "音声合成（");
+        ja("　（已设置）", "（設定済み）");
+        ja("　（用主立绘）", "（メイン立ち絵）");
+        ja("」的差分换好了", "」の差分を変更しました");
+        ja("回忆 · ", "思い出 · ");
     }
+
+
+
 
     private static void en(String zh, String v) { EN.put(zh, v); }
     private static void ja(String zh, String v) { JA.put(zh, v); }
