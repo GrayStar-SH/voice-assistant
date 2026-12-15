@@ -1,4 +1,4 @@
-# 音声アシスタント
+# 音声アシスタント · Lia
 
 [中文](README.md) | [English](README.en.md) | **日本語**
 

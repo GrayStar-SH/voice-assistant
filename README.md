@@ -1,4 +1,4 @@
-# 语音助手
+# 语音助手 · Lia
 
 **中文** | [English](README.en.md) | [日本語](README.ja.md)
 
