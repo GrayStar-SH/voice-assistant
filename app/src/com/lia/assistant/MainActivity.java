@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
         startBreathing();
 
         hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Diag.log("===== 启动 v1.26 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        Diag.log("===== 启动 v1.27 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " · SDK" + android.os.Build.VERSION.SDK_INT
                 + " · 有Key=" + (!apiKey.isEmpty()) + " · 麦克风=" + hasMic + " · 常驻监听=" + alwaysListen);
         probeRecognitionService();
@@ -1925,36 +1925,39 @@ public class MainActivity extends Activity {
         box.addView(presets);
 
 
-        box.addView(label("界面颜色（#RRGGBB）"));
+        box.addView(label("界面颜色（点色块换色）"));
+        final int[] picked = {uiBg, accent, uiText};
+        final String[] colorNames = {"背景色", "强调色", "文字色"};
+        final View[] swatches = new View[3];
         LinearLayout colorRow = new LinearLayout(this);
         colorRow.setOrientation(LinearLayout.HORIZONTAL);
-        EditText bgEdit = new EditText(this);
-        bgEdit.setText(String.format("#%06X", uiBg & 0xFFFFFF));
-        bgEdit.setBackground(fieldBg());
-        bgEdit.setTextColor(0xFFEAF2FF);
-        bgEdit.setTextSize(12f);
-        bgEdit.setPadding(dp(8), dp(8), dp(8), dp(8));
-        bgEdit.setHint("背景");
-        EditText accentEdit = new EditText(this);
-        accentEdit.setText(String.format("#%06X", accent & 0xFFFFFF));
-        accentEdit.setBackground(fieldBg());
-        accentEdit.setTextColor(0xFFEAF2FF);
-        accentEdit.setTextSize(12f);
-        accentEdit.setPadding(dp(8), dp(8), dp(8), dp(8));
-        accentEdit.setHint("强调色");
-        EditText textEdit = new EditText(this);
-        textEdit.setText(String.format("#%06X", uiText & 0xFFFFFF));
-        textEdit.setBackground(fieldBg());
-        textEdit.setTextColor(0xFFEAF2FF);
-        textEdit.setTextSize(12f);
-        textEdit.setPadding(dp(8), dp(8), dp(8), dp(8));
-        textEdit.setHint("文字");
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        clp.leftMargin = dp(3);
-        clp.rightMargin = dp(3);
-        colorRow.addView(bgEdit, clp);
-        colorRow.addView(accentEdit, clp);
-        colorRow.addView(textEdit, clp);
+        for (int ci = 0; ci < 3; ci++) {
+            final int idx = ci;
+            final TextView sw = new TextView(this);
+            sw.setText(colorNames[ci]);
+            sw.setTextSize(11f);
+            sw.setTextColor(0xFFEAF2FF);
+            sw.setGravity(Gravity.CENTER);
+            GradientDrawable sg = new GradientDrawable();
+            sg.setColor(picked[idx]);
+            sg.setCornerRadius(dp(14));
+            sg.setStroke(dp(1), 0x55FFFFFF);
+            sw.setBackground(sg);
+            sw.setPadding(dp(6), dp(14), dp(6), dp(14));
+            sw.setOnClickListener(v -> ColorPicker.show(this, colorNames[idx], picked[idx], c -> {
+                picked[idx] = c;
+                GradientDrawable ng = new GradientDrawable();
+                ng.setColor(c);
+                ng.setCornerRadius(dp(14));
+                ng.setStroke(dp(1), 0x55FFFFFF);
+                sw.setBackground(ng);
+            }));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+            clp.leftMargin = dp(3);
+            clp.rightMargin = dp(3);
+            colorRow.addView(sw, clp);
+            swatches[idx] = sw;
+        }
         box.addView(colorRow, matchWrap(dp(6)));
 
         box.addView(label("唤醒词"));
@@ -2164,9 +2167,9 @@ public class MainActivity extends Activity {
             if (baseUrl.isEmpty()) baseUrl = "https://api.deepseek.com";
             model = modelEdit.getText().toString().trim();
             if (model.isEmpty()) model = "deepseek-chat";
-            int newBg = parseColor(bgEdit.getText().toString(), uiBg);
-            int newAccent = parseColor(accentEdit.getText().toString(), accent);
-            int newText = parseColor(textEdit.getText().toString(), uiText);
+            int newBg = picked[0];
+            int newAccent = picked[1];
+            int newText = picked[2];
             boolean colorChanged = newBg != uiBg || newAccent != accent || newText != uiText;
             uiBg = newBg;
             accent = newAccent;
