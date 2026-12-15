@@ -16,8 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** 极简 DeepSeek 客户端：只用 HttpURLConnection + org.json，零第三方依赖。 */
-public final class DeepSeekClient {
+/** 通用 AI 客户端：OpenAI 兼容 /chat/completions，只用 HttpURLConnection + org.json。 */
+public final class AiClient {
 
     public interface Callback {
         void onDelta(String fullSoFar);
@@ -27,11 +27,12 @@ public final class DeepSeekClient {
 
     private static final ExecutorService POOL = Executors.newFixedThreadPool(2);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final String ENDPOINT = "https://api.deepseek.com/chat/completions";
 
-    private DeepSeekClient() {}
+    private AiClient() {}
 
-    public static void chat(final String apiKey, final String model, final String systemPrompt,
+    /** 兼容任意 OpenAI 风格接口：baseUrl 填到 /v1 或 /chat/completions 都行 */
+    public static void chat(final String apiKey, final String baseUrl, final String model,
+                            final String systemPrompt,
                             final JSONArray history, final Callback cb) {
         POOL.execute(() -> {
             HttpURLConnection conn = null;
@@ -55,7 +56,7 @@ public final class DeepSeekClient {
                 body.put("messages", messages);
 
                 byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
-                conn = (HttpURLConnection) new URL(ENDPOINT).openConnection();
+                conn = (HttpURLConnection) new URL(endpoint(baseUrl)).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setConnectTimeout(20000);
                 conn.setReadTimeout(90000);
@@ -70,7 +71,7 @@ public final class DeepSeekClient {
                 }
 
                 int code = conn.getResponseCode();
-                Diag.log("HTTP " + code + " · endpoint ok");
+                Diag.log("HTTP " + code + " · " + endpoint(baseUrl) + " · model=" + model);
                 if (code != 200) {
                     String raw = readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
                     Diag.log("HTTP body: " + raw);
@@ -117,6 +118,15 @@ public final class DeepSeekClient {
         });
     }
 
+    public static String endpoint(String baseUrl) {
+        String b = baseUrl == null ? "" : baseUrl.trim();
+        if (b.isEmpty()) b = "https://api.deepseek.com";
+        while (b.endsWith("/")) b = b.substring(0, b.length() - 1);
+        if (b.endsWith("/chat/completions")) return b;
+        if (b.endsWith("/v1")) return b + "/chat/completions";
+        return b + "/chat/completions";
+    }
+
     private static void postError(final Callback cb, final String msg) {
         MAIN.post(() -> cb.onError(msg));
     }
@@ -141,11 +151,11 @@ public final class DeepSeekClient {
         } catch (Exception ignore) {}
         switch (code) {
             case 401: return "API Key 不对（401）。点右上角齿轮重新填一次。";
-            case 402: return "账户余额不足（402）。去 platform.deepseek.com 充值。";
+            case 402: return "账户余额不足（402），去服务商后台充值。";
             case 429: return "请求太频繁了（429），等我喘口气。";
             case 500:
             case 502:
-            case 503: return "DeepSeek 服务器忙（" + code + "），稍后再试。";
+            case 503: return "服务器忙（" + code + "），稍后再试。";
             default: return "请求失败 HTTP " + code + (hint.isEmpty() ? "" : "：" + hint);
         }
     }

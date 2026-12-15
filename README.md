@@ -1,7 +1,9 @@
 # 语音助手 · Lia
 
 > 一个在 Android 手机上本地打出来的「蔚蓝档案 · 联邦学生会长」风格 AI 语音助手。
-> 离线中文语音识别 + 唤醒词 + DeepSeek 对话 + 立绘表情差分 + 多会话 + 语音包。
+> 离线中文语音识别 + 唤醒词 + 可接任意 AI 接口 + 立绘表情差分 + 多会话 + 语音包 + 可导入人格。
+
+> 需要自己的 **AI API Key**（任意 OpenAI 兼容接口，默认 DeepSeek）。
 
 **完全独立**：识别用内置的 Vosk 中文小模型，不依赖任何第三方 App 的语音服务，也不需要联网即可识别。
 对话内容走 DeepSeek API（在 App 设置里填自己的 Key）。
@@ -15,7 +17,10 @@
 ## 功能
 
 - **离线语音**：Vosk `vosk-model-small-cn-0.22` + `AudioRecord`，喊设定好的唤醒词（默认「会长」）即开始听，说完自动断句
-- **语音对话**：DeepSeek `deepseek-chat` 流式输出，支持上下文
+- **通用 AI 接口**：任何 OpenAI 兼容接口（DeepSeek / OpenAI / OpenRouter / 智谱 / 通义 / 本地 Ollama 等），接口地址、模型、Key 都可在设置里改
+- **人格导入**：把人格提示词从 txt / json 文件导入（覆盖 system prompt）
+- **回忆**：点 📜 查看当前会话的全部对话
+- **界面颜色**：背景 / 强调色 / 文字色可自定义（十六进制）
 - **全屏立绘**：6 套表情差分（平静 / 微笑 / 害羞 / 惊讶 / 困倦 / 思考），交叉淡入
 - **TTS 朗读**：可选系统合成引擎、音色，实时调音调 / 语速
 - **语音包**：一个 zip（`manifest.json` + 音频），可导入替换唤醒音 / 台词原声
@@ -85,6 +90,6 @@ fetch-deps.sh     下载 Vosk / JNA / 中文模型
 
 ## 许可
 
-- 代码：MIT（见 [LICENSE](LICENSE)）
+- 代码：GPL-3.0（见 [LICENSE](LICENSE)）
 - Vosk / vosk-model-small-cn-0.22：Apache-2.0
 - 立绘、台词原声等素材版权归 © NEXON Games / Yostar 所有，素材来源 [基沃托斯古书馆](https://kivo.wiki/)。仅供学习交流，请勿商用。

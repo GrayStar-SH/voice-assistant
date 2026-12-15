@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK = 2;
     private static final int REQ_VOICE = 3;
     private static final int REQ_PACK = 4;
+    private static final int REQ_PERSONA = 5;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
@@ -102,6 +103,11 @@ public class MainActivity extends Activity {
     private boolean alwaysListen = false;
 
     private String apiKey = "";
+    private String model = "deepseek-chat";
+    private String baseUrl = "https://api.deepseek.com";
+    private int accent = 0xFF8FD6FF;
+    private int uiBg = 0xFF05060A;
+    private int uiText = 0xFFF2F6FF;
     private String wakeWord = "会长";
     private String persona = DEFAULT_PERSONA;
 
@@ -131,6 +137,11 @@ public class MainActivity extends Activity {
 
         prefs = getSharedPreferences("lia", MODE_PRIVATE);
         apiKey = prefs.getString("apiKey", "");
+        model = prefs.getString("model", "deepseek-chat");
+        baseUrl = prefs.getString("baseUrl", "https://api.deepseek.com");
+        accent = prefs.getInt("colorAccent", 0xFF8FD6FF);
+        uiBg = prefs.getInt("colorBg", 0xFF05060A);
+        uiText = prefs.getInt("colorText", 0xFFF2F6FF);
         wakeWord = prefs.getString("wake", "会长");
         persona = prefs.getString("persona", DEFAULT_PERSONA);
         alwaysListen = prefs.getBoolean("alwaysListen", false);
@@ -155,7 +166,7 @@ public class MainActivity extends Activity {
         startBreathing();
 
         hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Diag.log("===== 启动 v1.24 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        Diag.log("===== 启动 v1.26 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " · SDK" + android.os.Build.VERSION.SDK_INT
                 + " · 有Key=" + (!apiKey.isEmpty()) + " · 麦克风=" + hasMic + " · 常驻监听=" + alwaysListen);
         probeRecognitionService();
@@ -232,6 +243,21 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- 界面
 
+    private static int parseColor(String s, int fallback) {
+        try {
+            String t = s.trim();
+            if (!t.startsWith("#")) t = "#" + t;
+            if (t.length() == 7) t = "#FF" + t.substring(1);
+            return android.graphics.Color.parseColor(t);
+        } catch (Throwable e) {
+            return fallback;
+        }
+    }
+
+    private static int alpha(int color, int a) {
+        return (color & 0x00FFFFFF) | ((a & 0xFF) << 24);
+    }
+
     private int dp(float v) {
         return (int) (TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()) + 0.5f);
     }
@@ -247,7 +273,7 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF05060A);
+        root.setBackgroundColor(uiBg);
 
         portraitA = new ImageView(this);
         portraitA.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -259,18 +285,18 @@ public class MainActivity extends Activity {
 
         View scrim = new View(this);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0xFF05060A, 0xC005060A, 0x0005060A});
+                new int[]{alpha(uiBg,0xFF), alpha(uiBg,0xC0), alpha(uiBg,0x00)});
         scrim.setBackground(g);
         root.addView(scrim, new FrameLayout.LayoutParams(MATCH, dp(560), Gravity.BOTTOM));
 
         statusPill = new TextView(this);
         statusPill.setTextSize(12f);
-        statusPill.setTextColor(0xEEFFFFFF);
+        statusPill.setTextColor(alpha(uiText,0xEE));
         statusPill.setPadding(dp(14), dp(7), dp(14), dp(7));
         GradientDrawable pill = new GradientDrawable();
         pill.setColor(0x66000000);
         pill.setCornerRadius(dp(20));
-        pill.setStroke(dp(1), 0x33FFFFFF);
+        pill.setStroke(dp(1), alpha(accent,0x33));
         statusPill.setBackground(pill);
         FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         pillLp.topMargin = dp(30);
@@ -294,6 +320,14 @@ public class MainActivity extends Activity {
         listLp.leftMargin = dp(8);
         root.addView(sessionsBtn, listLp);
 
+        TextView memoryBtn = new TextView(this);
+        memoryBtn.setText("📜");
+        memoryBtn.setTextSize(18f);
+        memoryBtn.setTextColor(alpha(uiText,0xCC));
+        memoryBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        memoryBtn.setOnClickListener(v -> openMemory());
+        topRight.addView(memoryBtn);
+
         TextView gear = new TextView(this);
         gear.setText("⚙");
         gear.setTextSize(22f);
@@ -310,15 +344,15 @@ public class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(0xB305060A);
+        cardBg.setColor(alpha(uiBg,0xB3));
         cardBg.setCornerRadius(dp(18));
-        cardBg.setStroke(dp(1), 0x3A8FD6FF);
+        cardBg.setStroke(dp(1), alpha(accent,0x3A));
         card.setBackground(cardBg);
         card.setPadding(dp(18), dp(14), dp(18), dp(16));
 
         userLine = new TextView(this);
         userLine.setTextSize(13.5f);
-        userLine.setTextColor(0xCCCFE4FF);
+        userLine.setTextColor(alpha(uiText,0xCC));
         userLine.setSingleLine(true);
         userLine.setEllipsize(android.text.TextUtils.TruncateAt.END);
         userLine.setPadding(0, 0, 0, dp(6));
@@ -326,7 +360,7 @@ public class MainActivity extends Activity {
 
         dialogueBox = new TextView(this);
         dialogueBox.setTextSize(17f);
-        dialogueBox.setTextColor(0xFFF2F6FF);
+        dialogueBox.setTextColor(uiText);
         dialogueBox.setLineSpacing(dp(6), 1f);
         dialogueBox.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         card.addView(dialogueBox);
@@ -336,9 +370,9 @@ public class MainActivity extends Activity {
         inputBar.setOrientation(LinearLayout.HORIZONTAL);
         inputBar.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable barBg = new GradientDrawable();
-        barBg.setColor(0xCC0B1018);
+        barBg.setColor(alpha(uiBg,0xCC));
         barBg.setCornerRadius(dp(26));
-        barBg.setStroke(dp(1), 0x33A8D8FF);
+        barBg.setStroke(dp(1), alpha(accent,0x33));
         inputBar.setBackground(barBg);
         inputBar.setPadding(dp(8), dp(4), dp(6), dp(4));
 
@@ -368,7 +402,7 @@ public class MainActivity extends Activity {
         sendBtn.setTextColor(0xFF0A1020);
         sendBtn.setGravity(Gravity.CENTER);
         GradientDrawable sendBg = new GradientDrawable();
-        sendBg.setColor(0xFF8FD6FF);
+        sendBg.setColor(accent);
         sendBg.setCornerRadius(dp(30));
         sendBtn.setBackground(sendBg);
         sendBtn.setPadding(dp(14), dp(9), dp(14), dp(9));
@@ -589,6 +623,38 @@ public class MainActivity extends Activity {
                 prefs.edit().putString("portrait", uri.toString()).apply();
                 showExpression(currentExpr, false);
                 Toast.makeText(this, "立绘换好了", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+
+        if (requestCode == REQ_PERSONA) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = in.read(buf)) > 0 && bo.size() < 20000) bo.write(buf, 0, n);
+                    String raw = new String(bo.toByteArray(), "UTF-8").trim();
+                    String loaded = raw;
+                    if (raw.startsWith("{")) {
+                        try {
+                            JSONObject o = new JSONObject(raw);
+                            String p = o.optString("prompt", "");
+                            if (p.isEmpty()) p = o.optString("persona", "");
+                            if (p.isEmpty()) p = o.optString("system", "");
+                            if (!p.isEmpty()) loaded = p;
+                        } catch (Exception ignore) {}
+                    }
+                    if (!loaded.isEmpty()) {
+                        persona = loaded;
+                        prefs.edit().putString("persona", persona).apply();
+                        Diag.log("人格: 已导入 " + persona.length() + " 字");
+                        Toast.makeText(this, "人格已导入（" + persona.length() + " 字）", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Throwable e) {
+                    Diag.log("人格: 导入失败 " + e);
+                    Toast.makeText(this, "导入失败：" + e, Toast.LENGTH_LONG).show();
+                }
             }
             return;
         }
@@ -1012,8 +1078,8 @@ public class MainActivity extends Activity {
                 + "就直接原样输出那一句（一个字都不要改，包括标点），我会播放她的原声；"
                 + "其余情况照常用自己的话说：\n" + vp;
 
-        DeepSeekClient.chat(apiKey, "deepseek-chat", persona + "\n\n" + EXPR_RULE + voiceRule, history,
-                new DeepSeekClient.Callback() {
+        AiClient.chat(apiKey, baseUrl, model, persona + "\n\n" + EXPR_RULE + voiceRule, history,
+                new AiClient.Callback() {
             @Override
             public void onDelta(String fullSoFar) {
                 String[] pe = splitEmotion(fullSoFar);
@@ -1451,6 +1517,85 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    /** 回忆：查看当前会话的全部对话 */
+    private void openMemory() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(20), dp(20), dp(14));
+
+        TextView title = new TextView(this);
+        String tName = "回忆";
+        JSONObject cur = findSession(sessionId);
+        if (cur != null) tName = "回忆 · " + cur.optString("title", "新的对话");
+        title.setText(tName);
+        title.setTextSize(17f);
+        title.setTextColor(uiText);
+        title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        box.addView(title);
+
+        ScrollView sv = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(12), 0, 0);
+
+        if (history.length() == 0) {
+            TextView empty = new TextView(this);
+            empty.setText("还没有说过话……");
+            empty.setTextColor(0x99FFFFFF);
+            empty.setTextSize(13f);
+            list.addView(empty);
+        }
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject m = history.optJSONObject(i);
+            if (m == null) continue;
+            boolean isUser = "user".equals(m.optString("role"));
+            TextView tv = new TextView(this);
+            tv.setText((isUser ? "我：" : "会长：") + m.optString("content", ""));
+            tv.setTextSize(13.5f);
+            tv.setTextColor(isUser ? alpha(uiText, 0xAA) : uiText);
+            tv.setPadding(dp(12), dp(10), dp(12), dp(10));
+            GradientDrawable rowBg = new GradientDrawable();
+            rowBg.setColor(isUser ? 0x14FFFFFF : alpha(accent, 0x1A));
+            rowBg.setCornerRadius(dp(14));
+            tv.setBackground(rowBg);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(MATCH, WRAP);
+            rlp.topMargin = dp(8);
+            list.addView(tv, rlp);
+        }
+        sv.addView(list);
+
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(MATCH, dp(360));
+        slp.topMargin = dp(12);
+        box.addView(sv, slp);
+
+        TextView close = pillButton("关闭", 0x22FFFFFF, 0xFFEAF2FF);
+        close.setOnClickListener(v -> memoryDialog.dismiss());
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        clp.topMargin = dp(10);
+        box.addView(close, clp);
+
+        GradientDrawable panel = new GradientDrawable();
+        panel.setColor(0xF00E1420);
+        panel.setCornerRadius(dp(28));
+        panel.setStroke(dp(1), 0x40FFFFFF);
+        box.setBackground(panel);
+
+        memoryDialog = new android.app.Dialog(this);
+        memoryDialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        memoryDialog.setContentView(box);
+        memoryDialog.show();
+        if (memoryDialog.getWindow() != null) {
+            memoryDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+            android.view.WindowManager.LayoutParams lp = memoryDialog.getWindow().getAttributes();
+            lp.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.9f);
+            memoryDialog.getWindow().setAttributes(lp);
+        }
+    }
+
+    private android.app.Dialog memoryDialog;
+
     private void openExpressionMenu() {
         String[] items = new String[EXPRS.length];
         for (int i = 0; i < EXPRS.length; i++) {
@@ -1719,7 +1864,7 @@ public class MainActivity extends Activity {
         title.setPadding(0, 0, 0, dp(6));
         box.addView(title);
 
-        box.addView(label("DeepSeek API Key"));
+        box.addView(label("AI 接口（OpenAI 兼容）"));
         EditText keyEdit = new EditText(this);
         keyEdit.setText(apiKey);
         keyEdit.setHint("sk-...");
@@ -1730,6 +1875,88 @@ public class MainActivity extends Activity {
         keyEdit.setPadding(dp(14), dp(10), dp(14), dp(10));
         box.addView(keyEdit, matchWrap(dp(6)));
 
+        box.addView(label("接口地址"));
+        EditText baseEdit = new EditText(this);
+        baseEdit.setText(baseUrl);
+        baseEdit.setTextColor(0xFFEAF2FF);
+        baseEdit.setHintTextColor(0x55FFFFFF);
+        baseEdit.setHint("https://api.deepseek.com");
+        baseEdit.setBackground(fieldBg());
+        baseEdit.setPadding(dp(14), dp(10), dp(14), dp(10));
+        baseEdit.setInputType(InputType.TYPE_CLASS_TEXT);
+        box.addView(baseEdit, matchWrap(dp(6)));
+
+        box.addView(label("模型"));
+        EditText modelEdit = new EditText(this);
+        modelEdit.setText(model);
+        modelEdit.setTextColor(0xFFEAF2FF);
+        modelEdit.setHintTextColor(0x55FFFFFF);
+        modelEdit.setHint("deepseek-chat");
+        modelEdit.setBackground(fieldBg());
+        modelEdit.setPadding(dp(14), dp(10), dp(14), dp(10));
+        modelEdit.setInputType(InputType.TYPE_CLASS_TEXT);
+        box.addView(modelEdit, matchWrap(dp(6)));
+
+        // 快速预设
+        LinearLayout presets = new LinearLayout(this);
+        presets.setOrientation(LinearLayout.HORIZONTAL);
+        presets.setPadding(0, dp(8), 0, 0);
+        String[][] presetList = {
+                {"DeepSeek", "https://api.deepseek.com", "deepseek-chat"},
+                {"OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"},
+                {"OpenRouter", "https://openrouter.ai/api/v1", "openai/gpt-4o-mini"},
+                {"智谱", "https://open.bigmodel.cn/api/paas/v4", "glm-4-flash"},
+                {"通义", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus"},
+                {"本地", "http://127.0.0.1:11434/v1", "qwen2.5"}
+        };
+        for (String[] pre : presetList) {
+            TextView b = pillButton(pre[0], 0x1AFFFFFF, 0xFFEAF2FF);
+            b.setTextSize(11f);
+            b.setPadding(dp(10), dp(8), dp(10), dp(8));
+            b.setOnClickListener(v -> {
+                baseEdit.setText(pre[1]);
+                modelEdit.setText(pre[2]);
+            });
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+            blp.leftMargin = dp(3);
+            blp.rightMargin = dp(3);
+            presets.addView(b, blp);
+        }
+        box.addView(presets);
+
+
+        box.addView(label("界面颜色（#RRGGBB）"));
+        LinearLayout colorRow = new LinearLayout(this);
+        colorRow.setOrientation(LinearLayout.HORIZONTAL);
+        EditText bgEdit = new EditText(this);
+        bgEdit.setText(String.format("#%06X", uiBg & 0xFFFFFF));
+        bgEdit.setBackground(fieldBg());
+        bgEdit.setTextColor(0xFFEAF2FF);
+        bgEdit.setTextSize(12f);
+        bgEdit.setPadding(dp(8), dp(8), dp(8), dp(8));
+        bgEdit.setHint("背景");
+        EditText accentEdit = new EditText(this);
+        accentEdit.setText(String.format("#%06X", accent & 0xFFFFFF));
+        accentEdit.setBackground(fieldBg());
+        accentEdit.setTextColor(0xFFEAF2FF);
+        accentEdit.setTextSize(12f);
+        accentEdit.setPadding(dp(8), dp(8), dp(8), dp(8));
+        accentEdit.setHint("强调色");
+        EditText textEdit = new EditText(this);
+        textEdit.setText(String.format("#%06X", uiText & 0xFFFFFF));
+        textEdit.setBackground(fieldBg());
+        textEdit.setTextColor(0xFFEAF2FF);
+        textEdit.setTextSize(12f);
+        textEdit.setPadding(dp(8), dp(8), dp(8), dp(8));
+        textEdit.setHint("文字");
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        clp.leftMargin = dp(3);
+        clp.rightMargin = dp(3);
+        colorRow.addView(bgEdit, clp);
+        colorRow.addView(accentEdit, clp);
+        colorRow.addView(textEdit, clp);
+        box.addView(colorRow, matchWrap(dp(6)));
+
         box.addView(label("唤醒词"));
         EditText wakeEdit = new EditText(this);
         wakeEdit.setText(wakeWord);
@@ -1738,7 +1965,7 @@ public class MainActivity extends Activity {
         wakeEdit.setPadding(dp(14), dp(10), dp(14), dp(10));
         box.addView(wakeEdit, matchWrap(dp(6)));
 
-        box.addView(label("会长的人设"));
+        box.addView(label("人格（系统提示词）"));
         EditText personaEdit = new EditText(this);
         personaEdit.setText(persona);
         personaEdit.setTextColor(0xFFEAF2FF);
@@ -1749,6 +1976,23 @@ public class MainActivity extends Activity {
         personaEdit.setPadding(dp(14), dp(10), dp(14), dp(10));
         personaEdit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         box.addView(personaEdit, matchWrap(dp(6)));
+
+        LinearLayout personaRow = new LinearLayout(this);
+        personaRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView importPersona = pillButton("导入人格文件", 0x22FFFFFF, 0xFFEAF2FF);
+        importPersona.setTextSize(12f);
+        importPersona.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            try {
+                startActivityForResult(i, REQ_PERSONA);
+            } catch (Exception e) {
+                Toast.makeText(this, "没有文件选择器", Toast.LENGTH_SHORT).show();
+            }
+        });
+        personaRow.addView(importPersona, new LinearLayout.LayoutParams(WRAP, WRAP));
+        box.addView(personaRow, matchWrap(dp(6)));
 
         CheckBox always = new CheckBox(this);
         always.setText("常驻监听（开着就不用点，喊「" + wakeWord + "」唤醒）");
@@ -1916,6 +2160,17 @@ public class MainActivity extends Activity {
         TextView save = pillButton("保存", 0xFF8FD6FF, 0xFF08101C);
         save.setOnClickListener(v -> {
             apiKey = keyEdit.getText().toString().trim();
+            baseUrl = baseEdit.getText().toString().trim();
+            if (baseUrl.isEmpty()) baseUrl = "https://api.deepseek.com";
+            model = modelEdit.getText().toString().trim();
+            if (model.isEmpty()) model = "deepseek-chat";
+            int newBg = parseColor(bgEdit.getText().toString(), uiBg);
+            int newAccent = parseColor(accentEdit.getText().toString(), accent);
+            int newText = parseColor(textEdit.getText().toString(), uiText);
+            boolean colorChanged = newBg != uiBg || newAccent != accent || newText != uiText;
+            uiBg = newBg;
+            accent = newAccent;
+            uiText = newText;
             String w2 = wakeEdit.getText().toString().trim();
             wakeWord = w2.isEmpty() ? "会长" : w2;
             String p2 = personaEdit.getText().toString().trim();
@@ -1923,6 +2178,11 @@ public class MainActivity extends Activity {
             boolean al = always.isChecked();
             prefs.edit()
                     .putString("apiKey", apiKey)
+                    .putString("baseUrl", baseUrl)
+                    .putString("model", model)
+                    .putInt("colorBg", uiBg)
+                    .putInt("colorAccent", accent)
+                    .putInt("colorText", uiText)
                     .putString("wake", wakeWord)
                     .putString("persona", persona)
                     .putBoolean("alwaysListen", al)
@@ -1930,10 +2190,12 @@ public class MainActivity extends Activity {
             boolean wasListening = alwaysListen;
             alwaysListen = al;
             if (al && !wasListening) { initVoice(); listenIn(400); }
-            Diag.log("设置已保存 · 有Key=" + (!apiKey.isEmpty()) + " · 常驻=" + al);
+            Diag.log("设置已保存 · 有Key=" + (!apiKey.isEmpty()) + " · 常驻=" + al
+                    + " · 接口=" + baseUrl + " · 模型=" + model);
             setStatus(al ? "💤 叫「" + wakeWord + "」唤醒" : "🎤 点麦克风或打字");
             Toast.makeText(this, apiKey.isEmpty() ? "Key 还空着" : "保存好了", Toast.LENGTH_SHORT).show();
             dialog.dismiss();
+            if (colorChanged) recreate();
         });
         actions2.addView(cancel, weightWrap());
         actions2.addView(save, weightWrap());
