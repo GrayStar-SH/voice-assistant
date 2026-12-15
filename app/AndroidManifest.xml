@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.lia.assistant"
-    android:versionCode="28"
-    android:versionName="1.27">
+    android:versionCode="29"
+    android:versionName="1.28">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -21,7 +21,7 @@
     </queries>
 
     <application
-        android:label="语音助手"
+        android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:hardwareAccelerated="true"

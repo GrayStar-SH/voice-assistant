@@ -136,6 +136,7 @@ public class MainActivity extends Activity {
         immersive();
 
         prefs = getSharedPreferences("lia", MODE_PRIVATE);
+        Loc.setLang(prefs.getString("lang", "en"));
         apiKey = prefs.getString("apiKey", "");
         model = prefs.getString("model", "deepseek-chat");
         baseUrl = prefs.getString("baseUrl", "https://api.deepseek.com");
@@ -166,7 +167,7 @@ public class MainActivity extends Activity {
         startBreathing();
 
         hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Diag.log("===== 启动 v1.27 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        Diag.log("===== 启动 v1.28 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " · SDK" + android.os.Build.VERSION.SDK_INT
                 + " · 有Key=" + (!apiKey.isEmpty()) + " · 麦克风=" + hasMic + " · 常驻监听=" + alwaysListen);
         probeRecognitionService();
@@ -182,12 +183,12 @@ public class MainActivity extends Activity {
 
         if (history.length() > 0) {
             showLastMessage();
-            setStatus(alwaysListen ? "🔴 会长已连接" : "🎤 点麦克风或打字");
+            setStatus(alwaysListen ? Loc.tr("🔴 会长已连接") : Loc.tr("🎤 点麦克风或打字"));
         } else if (apiKey.isEmpty()) {
-            setStatus("⚙ 先填 API Key");
+            setStatus(Loc.tr("⚙ 先填 API Key"));
             setTarget("老师……您终于来了。\n请先点右上角的齿轮，把 DeepSeek 的 Key 交给我吧。");
         } else {
-            setStatus(alwaysListen ? "💤 叫「" + wakeWord + "」唤醒" : "🎤 点屏幕说话");
+            setStatus(alwaysListen ? Loc.tr("💤 叫「") + wakeWord + "」唤醒" : Loc.tr("🎤 点屏幕说话"));
             setTarget("老师……您终于来了。\n点一下屏幕，我在听。");
         }
     }
@@ -595,7 +596,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(i, REQ_PICK);
         } catch (Exception e) {
-            Toast.makeText(this, "没有可用的图片选择器", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Loc.tr("没有可用的图片选择器"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -622,7 +623,7 @@ public class MainActivity extends Activity {
             } else {
                 prefs.edit().putString("portrait", uri.toString()).apply();
                 showExpression(currentExpr, false);
-                Toast.makeText(this, "立绘换好了", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Loc.tr("立绘换好了"), Toast.LENGTH_SHORT).show();
             }
             return;
         }
@@ -649,11 +650,11 @@ public class MainActivity extends Activity {
                         persona = loaded;
                         prefs.edit().putString("persona", persona).apply();
                         Diag.log("人格: 已导入 " + persona.length() + " 字");
-                        Toast.makeText(this, "人格已导入（" + persona.length() + " 字）", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, Loc.tr("人格已导入（") + persona.length() + " 字）", Toast.LENGTH_SHORT).show();
                     }
                 } catch (Throwable e) {
                     Diag.log("人格: 导入失败 " + e);
-                    Toast.makeText(this, "导入失败：" + e, Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, Loc.tr("导入失败：") + e, Toast.LENGTH_LONG).show();
                 }
             }
             return;
@@ -665,10 +666,10 @@ public class MainActivity extends Activity {
                     VoicePack.install(this, in);
                     String n = VoicePack.name(this);
                     Diag.log("语音包: 导入成功 " + n);
-                    Toast.makeText(this, "语音包已导入：" + n, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Loc.tr("语音包已导入：") + n, Toast.LENGTH_SHORT).show();
                 } catch (Throwable e) {
                     Diag.log("语音包: 导入失败 " + e);
-                    Toast.makeText(this, "导入失败：" + e, Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, Loc.tr("导入失败：") + e, Toast.LENGTH_LONG).show();
                 }
             }
             return;
@@ -677,18 +678,18 @@ public class MainActivity extends Activity {
         if (requestCode == REQ_VOICE) {
             Diag.log("语音: 返回 resultCode=" + resultCode + " data=" + (data != null));
             if (resultCode != RESULT_OK || data == null) {
-                setStatus(alwaysListen ? "💤 叫「" + wakeWord + "」唤醒" : "🎤 点屏幕说话");
+                setStatus(alwaysListen ? Loc.tr("💤 叫「") + wakeWord + "」唤醒" : Loc.tr("🎤 点屏幕说话"));
                 return;
             }
             String text = extractVoiceText(data);
             Diag.log("语音: 识别到「" + text + "」");
             if (text == null || text.trim().isEmpty()) {
-                setStatus("🎤 没听清，再说一次");
+                setStatus(Loc.tr("🎤 没听清，再说一次"));
                 return;
             }
             lastActive = System.currentTimeMillis();
             awake = true;
-            userLine.setText("我：" + text);
+            userLine.setText(Loc.tr("我：") + text);
             ask(text);
         }
     }
@@ -767,13 +768,13 @@ public class MainActivity extends Activity {
         hideIme();
 
         if (voiceBroken) {
-            setStatus("⚠ 语音不可用");
+            setStatus(Loc.tr("⚠ 语音不可用"));
             setTarget("老师……语音识别在这台手机上没法用。\n用下面的输入栏跟我说吧，我一样听得见。");
             return;
         }
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             Diag.log("语音: 用 SpeechRecognizer");
-            setStatus("🎤 在听…");
+            setStatus(Loc.tr("🎤 在听…"));
             oneShot = true;
             if (sr == null) initVoice();
             listenIn(0);
@@ -792,7 +793,7 @@ public class MainActivity extends Activity {
             Intent i = new Intent(action);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN");
-            i.putExtra(RecognizerIntent.EXTRA_PROMPT, "我在听，老师。");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT, Loc.tr("我在听，老师。"));
             i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
             startActivityForResult(i, REQ_VOICE);
             return true;
@@ -942,7 +943,7 @@ public class MainActivity extends Activity {
                 if (!hasMic || sr == null || busy || speaking || paused) return;
                 try {
                     sr.startListening(recIntent());
-                    if (!awake) setStatus("💤 叫「" + wakeWord + "」唤醒");
+                    if (!awake) setStatus(Loc.tr("💤 叫「") + wakeWord + "」唤醒");
                 } catch (Exception e) {
                     listenIn(1500);
                 }
@@ -967,14 +968,14 @@ public class MainActivity extends Activity {
 
             if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 hasMic = false;
-                setStatus("⚠ 需要麦克风权限");
+                setStatus(Loc.tr("⚠ 需要麦克风权限"));
                 return;
             }
 
             // 服务没连上时框架会立刻回 ERROR_CLIENT，给几次退避重试的机会
             if (error == SpeechRecognizer.ERROR_CLIENT && clientRetries < 3) {
                 clientRetries++;
-                setStatus("🎤 正在连接语音服务…");
+                setStatus(Loc.tr("🎤 正在连接语音服务…"));
                 Diag.log("语音: ERROR_CLIENT，第 " + clientRetries + " 次重试");
                 listenIn(400L * clientRetries);
                 return;
@@ -1003,7 +1004,7 @@ public class MainActivity extends Activity {
                 wake();
                 return;
             }
-            if (awake) userLine.setText("我：" + text);
+            if (awake) userLine.setText(Loc.tr("我：") + text);
         }
 
         @Override
@@ -1023,7 +1024,7 @@ public class MainActivity extends Activity {
                 else listenIn(250);
                 return;
             }
-            userLine.setText("我：" + text);
+            userLine.setText(Loc.tr("我：") + text);
             ask(text);
         }
     };
@@ -1036,10 +1037,10 @@ public class MainActivity extends Activity {
     private void wake() {
         awake = true;
         lastActive = System.currentTimeMillis();
-        setStatus("🔴 会长已连接");
+        setStatus(Loc.tr("🔴 会长已连接"));
         userLine.setText("");
         showExpression("微笑", true);
-        String greet = "我在，老师。";
+        String greet = Loc.tr("我在，老师。");
         setTarget(greet);
         speakThen(greet, () -> listenIn(150));
     }
@@ -1050,7 +1051,7 @@ public class MainActivity extends Activity {
             if (awake && !busy && !speaking && System.currentTimeMillis() - lastActive > 120000) {
                 awake = false;
                 userLine.setText("");
-                setStatus(alwaysListen ? "💤 叫「" + wakeWord + "」唤醒" : "🎤 点屏幕说话");
+                setStatus(alwaysListen ? Loc.tr("💤 叫「") + wakeWord + "」唤醒" : Loc.tr("🎤 点屏幕说话"));
                 showExpression("困倦", true);
                 setTarget("……（会长去休息了。想我了就再叫我一声）");
             }
@@ -1067,7 +1068,7 @@ public class MainActivity extends Activity {
             return;
         }
         busy = true;
-        setStatus("⏳ 会长正在思考…");
+        setStatus(Loc.tr("⏳ 会长正在思考…"));
         showExpression("思考", true);
         setTarget("……");
         appendHistory("user", text);
@@ -1078,7 +1079,8 @@ public class MainActivity extends Activity {
                 + "就直接原样输出那一句（一个字都不要改，包括标点），我会播放她的原声；"
                 + "其余情况照常用自己的话说：\n" + vp;
 
-        AiClient.chat(apiKey, baseUrl, model, persona + "\n\n" + EXPR_RULE + voiceRule, history,
+        String langRule = "\n\n" + Loc.languageInstruction();
+        AiClient.chat(apiKey, baseUrl, model, persona + "\n\n" + EXPR_RULE + voiceRule + langRule, history,
                 new AiClient.Callback() {
             @Override
             public void onDelta(String fullSoFar) {
@@ -1100,9 +1102,9 @@ public class MainActivity extends Activity {
                 speakThen(pe[1], () -> {
                     if (voiceOn && vosk != null) {
                         vosk.resume();
-                        setStatus("🎤 在听…");
+                        setStatus(Loc.tr("🎤 在听…"));
                     } else {
-                        setStatus(alwaysListen ? "🔴 在听" : "🎤 点麦克风或打字");
+                        setStatus(alwaysListen ? Loc.tr("🔴 在听") : Loc.tr("🎤 点麦克风或打字"));
                         if (alwaysListen) listenIn(180);
                     }
                 });
@@ -1112,7 +1114,7 @@ public class MainActivity extends Activity {
             public void onError(String message) {
                 busy = false;
                 Diag.log("请求失败: " + message);
-                setStatus("⚠ 出了点问题");
+                setStatus(Loc.tr("⚠ 出了点问题"));
                 showExpression("困倦", true);
                 setTarget(message);
                 if (alwaysListen) listenIn(2500);
@@ -1144,9 +1146,14 @@ public class MainActivity extends Activity {
             ttsReady = false;
             return;
         }
-        int r = tts.setLanguage(Locale.SIMPLIFIED_CHINESE);
+        Locale want = Loc.isChinese() ? Locale.SIMPLIFIED_CHINESE
+                : ("ja".equals(Loc.lang()) ? Locale.JAPANESE : new Locale(Loc.lang()));
+        int r = tts.setLanguage(want);
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
-            tts.setLanguage(Locale.getDefault());
+            r = tts.setLanguage(Locale.SIMPLIFIED_CHINESE);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.setLanguage(Locale.getDefault());
+            }
         }
         // 用户选的音色
         String vn = prefs.getString("ttsVoice", "");
@@ -1202,7 +1209,7 @@ public class MainActivity extends Activity {
                     })
                     .show();
         } catch (Throwable e) {
-            Toast.makeText(this, "读不到引擎列表", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Loc.tr("读不到引擎列表"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1210,7 +1217,7 @@ public class MainActivity extends Activity {
         try {
             java.util.Set<android.speech.tts.Voice> all = tts.getVoices();
             if (all == null || all.isEmpty()) {
-                Toast.makeText(this, "这个引擎没有可选音色", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Loc.tr("这个引擎没有可选音色"), Toast.LENGTH_SHORT).show();
                 return;
             }
             java.util.List<android.speech.tts.Voice> zh = new java.util.ArrayList<>();
@@ -1221,15 +1228,15 @@ public class MainActivity extends Activity {
             String[] names = new String[zh.size()];
             for (int i = 0; i < zh.size(); i++) names[i] = zh.get(i).getName();
             new AlertDialog.Builder(this)
-                    .setTitle("音色")
+                    .setTitle(Loc.tr("音色"))
                     .setItems(names, (d, w) -> {
                         prefs.edit().putString("ttsVoice", zh.get(w).getName()).apply();
                         initTts();
-                        Toast.makeText(this, "音色已切换", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, Loc.tr("音色已切换"), Toast.LENGTH_SHORT).show();
                     })
                     .show();
         } catch (Throwable e) {
-            Toast.makeText(this, "读不到音色列表", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Loc.tr("读不到音色列表"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1239,7 +1246,7 @@ public class MainActivity extends Activity {
         if (clip != null) {
             pendingAfterSpeech = after;
             speaking = true;
-            setStatus("🔊 说话中");
+            setStatus(Loc.tr("🔊 说话中"));
             playVoice(clip, this::onSpeechFinished);
             return;
         }
@@ -1254,7 +1261,7 @@ public class MainActivity extends Activity {
             return;
         }
         speaking = true;
-        setStatus("🔊 说话中");
+        setStatus(Loc.tr("🔊 说话中"));
         try {
             tts.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "u" + (++utterSeq));
         } catch (Exception e) {
@@ -1335,7 +1342,7 @@ public class MainActivity extends Activity {
             voiceOn = false;
             if (vosk != null) vosk.pause();
             micBtn.setBackground(null);
-            setStatus("⌨ 已切回文字");
+            setStatus(Loc.tr("⌨ 已切回文字"));
             return;
         }
         boolean granted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
@@ -1356,7 +1363,7 @@ public class MainActivity extends Activity {
     /** 第一次会解压模型，之后直接加载 */
     private void startOfflineVoice() {
         if (vosk == null) {
-            setStatus("⏳ 准备离线语音…");
+            setStatus(Loc.tr("⏳ 准备离线语音…"));
             vosk = new VoskEngine(this, new VoskEngine.Listener() {
                 @Override public void onProgress(String msg) { setStatus("⏳ " + msg); }
 
@@ -1370,13 +1377,13 @@ public class MainActivity extends Activity {
                     if (voiceOn) {
                         vosk.setAwake(false);
                         vosk.start();
-                        setStatus("🎤 在听… 说「" + wakeWord + "」");
+                        setStatus(Loc.tr("🎤 在听… 说「") + wakeWord + "」");
                     }
                 }
 
                 @Override public void onWake() {
                     Diag.log("离线语音: 唤醒");
-                    setStatus("🔴 我在听");
+                    setStatus(Loc.tr("🔴 我在听"));
                     showExpression("微笑", true);
                     userLine.setText("");
                     File wake = VoicePack.clip(MainActivity.this, "wake");
@@ -1388,12 +1395,12 @@ public class MainActivity extends Activity {
                 }
 
                 @Override public void onPartial(String text) {
-                    userLine.setText("我：" + text);
+                    userLine.setText(Loc.tr("我：") + text);
                 }
 
                 @Override public void onUtterance(String text) {
                     Diag.log("离线语音: 听到「" + text + "」");
-                    userLine.setText("我：" + text);
+                    userLine.setText(Loc.tr("我：") + text);
                     if (vosk != null) vosk.pause();
                     awake = true;
                     lastActive = System.currentTimeMillis();
@@ -1403,14 +1410,14 @@ public class MainActivity extends Activity {
                 @Override public void onSleep() {
                     awake = false;
                     userLine.setText("");
-                    setStatus("🎤 在听… 说「" + wakeWord + "」");
+                    setStatus(Loc.tr("🎤 在听… 说「") + wakeWord + "」");
                 }
 
                 @Override public void onError(String msg) {
                     Diag.log("离线语音: " + msg);
                     voiceOn = false;
                     micBtn.setBackground(null);
-                    setStatus("⚠ 语音没起来");
+                    setStatus(Loc.tr("⚠ 语音没起来"));
                     setTarget(msg + "\n先用下面的输入栏跟我说吧。");
                 }
             });
@@ -1420,7 +1427,7 @@ public class MainActivity extends Activity {
             vosk.setAwake(false);
             vosk.resume();
             vosk.start();
-            setStatus("🎤 在听… 说「" + wakeWord + "」");
+            setStatus(Loc.tr("🎤 在听… 说「") + wakeWord + "」");
         }
     }
 
@@ -1432,7 +1439,7 @@ public class MainActivity extends Activity {
         hideIme();
         awake = true;
         lastActive = System.currentTimeMillis();
-        userLine.setText("我：" + t);
+        userLine.setText(Loc.tr("我：") + t);
         ask(t);
         root.postDelayed(this::immersive, 120);
     }
@@ -1469,7 +1476,7 @@ public class MainActivity extends Activity {
                 if (alwaysListen) { initVoice(); listenIn(700); }
                 else startVoice();
             } else {
-                setStatus("⚠ 没有麦克风权限");
+                setStatus(Loc.tr("⚠ 没有麦克风权限"));
                 setTarget("老师……没有麦克风权限，我就听不见您了。\n可以再去设置里给我一次机会。");
             }
         }
@@ -1478,11 +1485,11 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------- 设置
 
     private String diagnostics() {
-        StringBuilder sb = new StringBuilder("本机引擎：");
+        StringBuilder sb = new StringBuilder(Loc.tr("本机引擎："));
         try {
             List<ResolveInfo> rs = getPackageManager().queryIntentServices(
                     new Intent("android.speech.RecognitionService"), 0);
-            sb.append("识别 ").append(rs.size()).append(" 个");
+            sb.append(Loc.tr("识别 ")).append(rs.size()).append(Loc.tr(" 个"));
             if (rs.size() > 0) sb.append("（").append(rs.get(0).serviceInfo.packageName).append("）");
         } catch (Exception e) {
             sb.append("识别 ?");
@@ -1490,7 +1497,7 @@ public class MainActivity extends Activity {
         try {
             List<ResolveInfo> ts = getPackageManager().queryIntentServices(
                     new Intent("android.intent.action.TTS_SERVICE"), 0);
-            sb.append(" · 朗读 ").append(ts.size()).append(" 个");
+            sb.append(Loc.tr(" · 朗读 ")).append(ts.size()).append(Loc.tr(" 个"));
         } catch (Exception e) {
             sb.append(" · 朗读 ?");
         }
@@ -1511,9 +1518,9 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.addView(tv);
         new AlertDialog.Builder(this)
-                .setTitle("运行日志（长按状态条打开）")
+                .setTitle(Loc.tr("运行日志（长按状态条打开）"))
                 .setView(sv)
-                .setPositiveButton("关闭", null)
+                .setPositiveButton(Loc.tr("关闭"), null)
                 .show();
     }
 
@@ -1524,9 +1531,9 @@ public class MainActivity extends Activity {
         box.setPadding(dp(20), dp(20), dp(20), dp(14));
 
         TextView title = new TextView(this);
-        String tName = "回忆";
+        String tName = Loc.tr("回忆");
         JSONObject cur = findSession(sessionId);
-        if (cur != null) tName = "回忆 · " + cur.optString("title", "新的对话");
+        if (cur != null) tName = "回忆 · " + cur.optString("title", Loc.tr("新的对话"));
         title.setText(tName);
         title.setTextSize(17f);
         title.setTextColor(uiText);
@@ -1542,7 +1549,7 @@ public class MainActivity extends Activity {
 
         if (history.length() == 0) {
             TextView empty = new TextView(this);
-            empty.setText("还没有说过话……");
+            empty.setText(Loc.tr("还没有说过话……"));
             empty.setTextColor(0x99FFFFFF);
             empty.setTextSize(13f);
             list.addView(empty);
@@ -1552,7 +1559,7 @@ public class MainActivity extends Activity {
             if (m == null) continue;
             boolean isUser = "user".equals(m.optString("role"));
             TextView tv = new TextView(this);
-            tv.setText((isUser ? "我：" : "会长：") + m.optString("content", ""));
+            tv.setText((isUser ? Loc.tr("我：") : Loc.tr("会长：")) + m.optString("content", ""));
             tv.setTextSize(13.5f);
             tv.setTextColor(isUser ? alpha(uiText, 0xAA) : uiText);
             tv.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -1570,7 +1577,7 @@ public class MainActivity extends Activity {
         slp.topMargin = dp(12);
         box.addView(sv, slp);
 
-        TextView close = pillButton("关闭", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView close = pillButton(Loc.tr("关闭"), 0x22FFFFFF, 0xFFEAF2FF);
         close.setOnClickListener(v -> memoryDialog.dismiss());
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, WRAP);
         clp.topMargin = dp(10);
@@ -1603,12 +1610,12 @@ public class MainActivity extends Activity {
             items[i] = EXPRS[i] + (saved == null ? "　（用主立绘）" : "　（已设置）");
         }
         new AlertDialog.Builder(this)
-                .setTitle("给表情指定差分图片")
+                .setTitle(Loc.tr("给表情指定差分图片"))
                 .setItems(items, (d, which) -> {
                     pendingExpr = EXPRS[which];
                     pickImage();
                 })
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(Loc.tr("关闭"), null)
                 .show();
     }
 
@@ -1650,7 +1657,7 @@ public class MainActivity extends Activity {
         JSONObject o = new JSONObject();
         try {
             o.put("id", sessionId);
-            o.put("title", "新的对话");
+            o.put("title", Loc.tr("新的对话"));
             o.put("at", sessionId);
             o.put("msgs", new JSONArray());
         } catch (Exception ignored) {}
@@ -1670,8 +1677,8 @@ public class MainActivity extends Activity {
         if (o == null) return;
         try {
             o.put("msgs", history);
-            String title = o.optString("title", "新的对话");
-            if ("新的对话".equals(title)) {
+            String title = o.optString("title", Loc.tr("新的对话"));
+            if (Loc.tr("新的对话").equals(title)) {
                 for (int i = 0; i < history.length(); i++) {
                     JSONObject m = history.optJSONObject(i);
                     if (m != null && "user".equals(m.optString("role"))) {
@@ -1700,7 +1707,7 @@ public class MainActivity extends Activity {
         }
         userLine.setText("");
         if (last.isEmpty()) {
-            setTarget("老师……我在这儿。");
+            setTarget(Loc.tr("老师……我在这儿。"));
             return;
         }
         String[] pe = splitEmotion(last);
@@ -1719,7 +1726,7 @@ public class MainActivity extends Activity {
         history = (m == null) ? new JSONArray() : m;
         saveSessions();
         showLastMessage();
-        setStatus(alwaysListen ? "🔴 已切换对话" : "🎤 点麦克风或打字");
+        setStatus(alwaysListen ? Loc.tr("🔴 已切换对话") : Loc.tr("🎤 点麦克风或打字"));
         Diag.log("会话: 切到 " + id);
     }
 
@@ -1745,18 +1752,18 @@ public class MainActivity extends Activity {
         box.setPadding(dp(20), dp(20), dp(20), dp(14));
 
         TextView title = new TextView(this);
-        title.setText("对话");
+        title.setText(Loc.tr("对话"));
         title.setTextSize(18f);
         title.setTextColor(0xFFF2F6FF);
         title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         box.addView(title);
 
-        TextView fresh = pillButton("＋ 新对话", 0xFF8FD6FF, 0xFF08101C);
+        TextView fresh = pillButton(Loc.tr("＋ 新对话"), 0xFF8FD6FF, 0xFF08101C);
         fresh.setOnClickListener(v -> {
             persistCurrent();
             createSession();
             userLine.setText("");
-            setTarget("老师，我们重新开始吧。");
+            setTarget(Loc.tr("老师，我们重新开始吧。"));
             sessionDialog.dismiss();
         });
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(MATCH, WRAP);
@@ -1772,7 +1779,7 @@ public class MainActivity extends Activity {
             JSONObject o = sessions.optJSONObject(i);
             if (o == null) continue;
             final long id = o.optLong("id", 0);
-            String t = o.optString("title", "新的对话");
+            String t = o.optString("title", Loc.tr("新的对话"));
             int n = o.optJSONArray("msgs") == null ? 0 : o.optJSONArray("msgs").length();
             boolean cur = id == sessionId;
 
@@ -1805,9 +1812,9 @@ public class MainActivity extends Activity {
             });
             row.setOnLongClickListener(v -> {
                 new AlertDialog.Builder(this)
-                        .setTitle("删除这个对话？")
-                        .setPositiveButton("删除", (d, w) -> { deleteSession(id); sessionDialog.dismiss(); openSessions(); })
-                        .setNegativeButton("取消", null)
+                        .setTitle(Loc.tr("删除这个对话？"))
+                        .setPositiveButton(Loc.tr("删除"), (d, w) -> { deleteSession(id); sessionDialog.dismiss(); openSessions(); })
+                        .setNegativeButton(Loc.tr("取消"), null)
                         .show();
                 return true;
             });
@@ -1821,7 +1828,7 @@ public class MainActivity extends Activity {
         svlp.topMargin = dp(12);
         box.addView(sv, svlp);
 
-        TextView close = pillButton("关闭", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView close = pillButton(Loc.tr("关闭"), 0x22FFFFFF, 0xFFEAF2FF);
         close.setOnClickListener(v -> sessionDialog.dismiss());
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(MATCH, WRAP);
         clp.topMargin = dp(10);
@@ -1851,20 +1858,38 @@ public class MainActivity extends Activity {
     private android.app.Dialog sessionDialog;
 
     /** 圆角卡片式设置面板 */
+    private void pickLanguage() {
+        new AlertDialog.Builder(this)
+                .setTitle(Loc.tr("语言"))
+                .setItems(Loc.NAMES, (d, w) -> {
+                    prefs.edit().putString("lang", Loc.CODES[w]).apply();
+                    Loc.setLang(Loc.CODES[w]);
+                    Diag.log("语言: " + Loc.CODES[w]);
+                    recreate();
+                })
+                .setNegativeButton(Loc.tr("取消"), null)
+                .show();
+    }
+
     private void openSettings() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(22), dp(22), dp(22), dp(16));
 
         TextView title = new TextView(this);
-        title.setText("设置");
+        title.setText(Loc.tr("设置"));
         title.setTextSize(19f);
         title.setTextColor(0xFFF2F6FF);
         title.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         title.setPadding(0, 0, 0, dp(6));
         box.addView(title);
 
-        box.addView(label("AI 接口（OpenAI 兼容）"));
+        box.addView(label(Loc.tr("语言")));
+        TextView langBtn = pillButton(Loc.currentName(), 0x22FFFFFF, 0xFFEAF2FF);
+        langBtn.setOnClickListener(v -> pickLanguage());
+        box.addView(langBtn, matchWrap(dp(6)));
+
+        box.addView(label(Loc.tr("AI 接口（OpenAI 兼容）")));
         EditText keyEdit = new EditText(this);
         keyEdit.setText(apiKey);
         keyEdit.setHint("sk-...");
@@ -1875,7 +1900,7 @@ public class MainActivity extends Activity {
         keyEdit.setPadding(dp(14), dp(10), dp(14), dp(10));
         box.addView(keyEdit, matchWrap(dp(6)));
 
-        box.addView(label("接口地址"));
+        box.addView(label(Loc.tr("接口地址")));
         EditText baseEdit = new EditText(this);
         baseEdit.setText(baseUrl);
         baseEdit.setTextColor(0xFFEAF2FF);
@@ -1886,7 +1911,7 @@ public class MainActivity extends Activity {
         baseEdit.setInputType(InputType.TYPE_CLASS_TEXT);
         box.addView(baseEdit, matchWrap(dp(6)));
 
-        box.addView(label("模型"));
+        box.addView(label(Loc.tr("模型")));
         EditText modelEdit = new EditText(this);
         modelEdit.setText(model);
         modelEdit.setTextColor(0xFFEAF2FF);
@@ -1925,9 +1950,9 @@ public class MainActivity extends Activity {
         box.addView(presets);
 
 
-        box.addView(label("界面颜色（点色块换色）"));
+        box.addView(label(Loc.tr("界面颜色（点色块换色）")));
         final int[] picked = {uiBg, accent, uiText};
-        final String[] colorNames = {"背景色", "强调色", "文字色"};
+        final String[] colorNames = {Loc.tr("背景色"), Loc.tr("强调色"), Loc.tr("文字色")};
         final View[] swatches = new View[3];
         LinearLayout colorRow = new LinearLayout(this);
         colorRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1960,7 +1985,7 @@ public class MainActivity extends Activity {
         }
         box.addView(colorRow, matchWrap(dp(6)));
 
-        box.addView(label("唤醒词"));
+        box.addView(label(Loc.tr("唤醒词")));
         EditText wakeEdit = new EditText(this);
         wakeEdit.setText(wakeWord);
         wakeEdit.setTextColor(0xFFEAF2FF);
@@ -1968,7 +1993,7 @@ public class MainActivity extends Activity {
         wakeEdit.setPadding(dp(14), dp(10), dp(14), dp(10));
         box.addView(wakeEdit, matchWrap(dp(6)));
 
-        box.addView(label("人格（系统提示词）"));
+        box.addView(label(Loc.tr("人格（系统提示词）")));
         EditText personaEdit = new EditText(this);
         personaEdit.setText(persona);
         personaEdit.setTextColor(0xFFEAF2FF);
@@ -1982,7 +2007,7 @@ public class MainActivity extends Activity {
 
         LinearLayout personaRow = new LinearLayout(this);
         personaRow.setOrientation(LinearLayout.HORIZONTAL);
-        TextView importPersona = pillButton("导入人格文件", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView importPersona = pillButton(Loc.tr("导入人格文件"), 0x22FFFFFF, 0xFFEAF2FF);
         importPersona.setTextSize(12f);
         importPersona.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -1991,14 +2016,14 @@ public class MainActivity extends Activity {
             try {
                 startActivityForResult(i, REQ_PERSONA);
             } catch (Exception e) {
-                Toast.makeText(this, "没有文件选择器", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Loc.tr("没有文件选择器"), Toast.LENGTH_SHORT).show();
             }
         });
         personaRow.addView(importPersona, new LinearLayout.LayoutParams(WRAP, WRAP));
         box.addView(personaRow, matchWrap(dp(6)));
 
         CheckBox always = new CheckBox(this);
-        always.setText("常驻监听（开着就不用点，喊「" + wakeWord + "」唤醒）");
+        always.setText(Loc.tr("常驻监听（开着就不用点，喊「") + wakeWord + Loc.tr("」唤醒）"));
         always.setTextSize(13f);
         always.setTextColor(0xCCEAF2FF);
         always.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF8FD6FF));
@@ -2014,18 +2039,18 @@ public class MainActivity extends Activity {
         micRow.setPadding(0, dp(14), 0, 0);
 
         TextView micState = new TextView(this);
-        micState.setText(micOk ? "麦克风：已授权" : "麦克风：未授权");
+        micState.setText(micOk ? Loc.tr("麦克风：已授权") : Loc.tr("麦克风：未授权"));
         micState.setTextSize(13f);
         micState.setTextColor(micOk ? 0xFF8FE3B0 : 0xFFFFB4A8);
         LinearLayout.LayoutParams mslp = new LinearLayout.LayoutParams(0, WRAP, 1f);
         micRow.addView(micState, mslp);
 
-        TextView micBtn = pillButton(micOk ? "已开启" : "去授权", micOk ? 0x228FE3B0 : 0xFF8FD6FF, micOk ? 0xFF8FE3B0 : 0xFF08101C);
+        TextView micBtn = pillButton(micOk ? Loc.tr("已开启") : Loc.tr("去授权"), micOk ? 0x228FE3B0 : 0xFF8FD6FF, micOk ? 0xFF8FE3B0 : 0xFF08101C);
         micBtn.setOnClickListener(v -> {
             boolean ok = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
             if (ok) {
                 hasMic = true;
-                Toast.makeText(this, "已经授权了", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Loc.tr("已经授权了"), Toast.LENGTH_SHORT).show();
                 return;
             }
             boolean asked = prefs.getBoolean("micAsked", false);
@@ -2041,9 +2066,9 @@ public class MainActivity extends Activity {
                             Uri.parse("package:" + getPackageName()));
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
-                    Toast.makeText(this, "在「权限 → 麦克风」里选允许", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, Loc.tr("在「权限 → 麦克风」里选允许"), Toast.LENGTH_LONG).show();
                 } catch (Exception e) {
-                    Toast.makeText(this, "打不开系统设置", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, Loc.tr("打不开系统设置"), Toast.LENGTH_SHORT).show();
                 }
             }
         });
@@ -2058,24 +2083,24 @@ public class MainActivity extends Activity {
 
         String engNow = prefs.getString("ttsEngine", "");
         TextView ttsLabel = new TextView(this);
-        ttsLabel.setText(engNow.isEmpty() ? "语音合成（系统默认）" : "语音合成（" + engNow + "）");
+        ttsLabel.setText(engNow.isEmpty() ? Loc.tr("语音合成（系统默认）") : "语音合成（" + engNow + "）");
         ttsLabel.setTextSize(12f);
         ttsLabel.setTextSize(13f);
         ttsLabel.setTextColor(0xCCEAF2FF);
         ttsRow.addView(ttsLabel, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView engineBtn = pillButton("引擎", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView engineBtn = pillButton(Loc.tr("引擎"), 0x22FFFFFF, 0xFFEAF2FF);
         engineBtn.setOnClickListener(v -> pickTtsEngine());
         ttsRow.addView(engineBtn);
 
-        TextView voiceBtn = pillButton("音色", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView voiceBtn = pillButton(Loc.tr("音色"), 0x22FFFFFF, 0xFFEAF2FF);
         voiceBtn.setOnClickListener(v -> pickTtsVoice());
         LinearLayout.LayoutParams vblp = new LinearLayout.LayoutParams(WRAP, WRAP);
         vblp.leftMargin = dp(8);
         ttsRow.addView(voiceBtn, vblp);
         box.addView(ttsRow);
 
-        TextView pitchLabel = label("音调 " + String.format(Locale.CHINA, "%.2f", prefs.getFloat("pitch", 1.08f)));
+        TextView pitchLabel = label(Loc.tr("音调 ") + String.format(Locale.CHINA, "%.2f", prefs.getFloat("pitch", 1.08f)));
         box.addView(pitchLabel);
         android.widget.SeekBar pitchBar = new android.widget.SeekBar(this);
         pitchBar.setMax(120);
@@ -2083,7 +2108,7 @@ public class MainActivity extends Activity {
         pitchBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
                 float v = 0.5f + p / 100f;
-                pitchLabel.setText("音调 " + String.format(Locale.CHINA, "%.2f", v));
+                pitchLabel.setText(Loc.tr("音调 ") + String.format(Locale.CHINA, "%.2f", v));
                 prefs.edit().putFloat("pitch", v).apply();
                 if (tts != null) tts.setPitch(v);
             }
@@ -2092,7 +2117,7 @@ public class MainActivity extends Activity {
         });
         box.addView(pitchBar);
 
-        TextView rateLabel = label("语速 " + String.format(Locale.CHINA, "%.2f", prefs.getFloat("rate", 0.95f)));
+        TextView rateLabel = label(Loc.tr("语速 ") + String.format(Locale.CHINA, "%.2f", prefs.getFloat("rate", 0.95f)));
         box.addView(rateLabel);
         android.widget.SeekBar rateBar = new android.widget.SeekBar(this);
         rateBar.setMax(100);
@@ -2100,7 +2125,7 @@ public class MainActivity extends Activity {
         rateBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
                 float v = 0.5f + p / 100f;
-                rateLabel.setText("语速 " + String.format(Locale.CHINA, "%.2f", v));
+                rateLabel.setText(Loc.tr("语速 ") + String.format(Locale.CHINA, "%.2f", v));
                 prefs.edit().putFloat("rate", v).apply();
                 if (tts != null) tts.setSpeechRate(v);
             }
@@ -2110,11 +2135,11 @@ public class MainActivity extends Activity {
         box.addView(rateBar);
 
         String packName = VoicePack.name(this);
-        TextView packInfo = label(packName == null ? "语音包：未安装" : "语音包：" + packName);
+        TextView packInfo = label(packName == null ? Loc.tr("语音包：未安装") : Loc.tr("语音包：") + packName);
         packInfo.setTextColor(0x88FFFFFF);
         box.addView(packInfo);
 
-        TextView importBtn = pillButton("导入语音包（zip）", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView importBtn = pillButton(Loc.tr("导入语音包（zip）"), 0x22FFFFFF, 0xFFEAF2FF);
         importBtn.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -2122,16 +2147,16 @@ public class MainActivity extends Activity {
             try {
                 startActivityForResult(i, REQ_PACK);
             } catch (Exception e) {
-                Toast.makeText(this, "没有文件选择器", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Loc.tr("没有文件选择器"), Toast.LENGTH_SHORT).show();
             }
         });
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(MATCH, WRAP);
         ilp.topMargin = dp(14);
         box.addView(importBtn, ilp);
 
-        TextView testBtn = pillButton("语音自检（试不同参数）", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView testBtn = pillButton(Loc.tr("语音自检（试不同参数）"), 0x22FFFFFF, 0xFFEAF2FF);
         testBtn.setOnClickListener(v -> {
-            Toast.makeText(this, "开始自检，约 25 秒", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Loc.tr("开始自检，约 25 秒"), Toast.LENGTH_LONG).show();
             voiceSelfTest();
         });
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(MATCH, WRAP);
@@ -2146,9 +2171,9 @@ public class MainActivity extends Activity {
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, dp(16), 0, 0);
 
-        TextView exprBtn = pillButton("表情差分", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView exprBtn = pillButton(Loc.tr("表情差分"), 0x22FFFFFF, 0xFFEAF2FF);
         exprBtn.setOnClickListener(v -> { dialog.dismiss(); openExpressionMenu(); });
-        TextView mainBtn = pillButton("换主立绘", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView mainBtn = pillButton(Loc.tr("换主立绘"), 0x22FFFFFF, 0xFFEAF2FF);
         mainBtn.setOnClickListener(v -> { dialog.dismiss(); pendingExpr = null; pickImage(); });
         actions.addView(exprBtn, weightWrap());
         actions.addView(mainBtn, weightWrap());
@@ -2158,9 +2183,9 @@ public class MainActivity extends Activity {
         actions2.setOrientation(LinearLayout.HORIZONTAL);
         actions2.setPadding(0, dp(10), 0, 0);
 
-        TextView cancel = pillButton("取消", 0x22FFFFFF, 0xFFEAF2FF);
+        TextView cancel = pillButton(Loc.tr("取消"), 0x22FFFFFF, 0xFFEAF2FF);
         cancel.setOnClickListener(v -> dialog.dismiss());
-        TextView save = pillButton("保存", 0xFF8FD6FF, 0xFF08101C);
+        TextView save = pillButton(Loc.tr("保存"), 0xFF8FD6FF, 0xFF08101C);
         save.setOnClickListener(v -> {
             apiKey = keyEdit.getText().toString().trim();
             baseUrl = baseEdit.getText().toString().trim();
@@ -2195,8 +2220,8 @@ public class MainActivity extends Activity {
             if (al && !wasListening) { initVoice(); listenIn(400); }
             Diag.log("设置已保存 · 有Key=" + (!apiKey.isEmpty()) + " · 常驻=" + al
                     + " · 接口=" + baseUrl + " · 模型=" + model);
-            setStatus(al ? "💤 叫「" + wakeWord + "」唤醒" : "🎤 点麦克风或打字");
-            Toast.makeText(this, apiKey.isEmpty() ? "Key 还空着" : "保存好了", Toast.LENGTH_SHORT).show();
+            setStatus(al ? Loc.tr("💤 叫「") + wakeWord + "」唤醒" : Loc.tr("🎤 点麦克风或打字"));
+            Toast.makeText(this, apiKey.isEmpty() ? Loc.tr("Key 还空着") : Loc.tr("保存好了"), Toast.LENGTH_SHORT).show();
             dialog.dismiss();
             if (colorChanged) recreate();
         });
