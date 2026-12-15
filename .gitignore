@@ -1,0 +1,24 @@
+# 构建产物
+build/
+out/
+*.apk
+*.idsig
+
+# 大体积第三方依赖（用 ./fetch-deps.sh 获取）
+vosk/*.aar
+vosk/*.aar.*
+vosk/model.zip
+vosk/*.so
+vosk/*.jar
+vosk/jar/
+vosk/zip.part*.bin
+app/assets/model.zip
+
+# 签名密钥（本地保留，不进仓库）
+lia.keystore
+
+# 中间素材
+art/kivo/*.png
+art/kivo/sheet.jpg
+art/kivo/picks.jpg
+voicepack/
