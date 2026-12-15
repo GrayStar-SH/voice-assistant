@@ -26,7 +26,7 @@
 - **Memory**: 📜 shows the whole conversation of the current thread
 - **UI colors**: background / accent / text configurable
 - **Type input**: bottom input bar as a fallback
-- **Self-diagnostics**: log written to `Download/DSH-Go/lia-diag.txt`
+- **Self-diagnostics**: log written to `Download/DSH-Go/lia-diag.txt`; the 🐞 button opens an in-app log viewer (auto-refresh, copy)
 
 ## Layout
 

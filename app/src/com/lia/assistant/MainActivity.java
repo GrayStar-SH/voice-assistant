@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
         startBreathing();
 
         hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Diag.log("===== 启动 v1.29 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        Diag.log("===== 启动 v1.30 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " · SDK" + android.os.Build.VERSION.SDK_INT
                 + " · 有Key=" + (!apiKey.isEmpty()) + " · 麦克风=" + hasMic + " · 常驻监听=" + alwaysListen);
         probeRecognitionService();
@@ -324,6 +324,14 @@ public class MainActivity extends Activity {
         listLp.topMargin = dp(20);
         listLp.leftMargin = dp(8);
         root.addView(sessionsBtn, listLp);
+
+        TextView logBtn = new TextView(this);
+        logBtn.setText("🐞");
+        logBtn.setTextSize(18f);
+        logBtn.setTextColor(alpha(uiText,0xCC));
+        logBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        logBtn.setOnClickListener(v -> openLog());
+        topRight.addView(logBtn);
 
         TextView memoryBtn = new TextView(this);
         memoryBtn.setText("📜");
@@ -1508,24 +1516,107 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
-    private void showDiag() {
+    private android.app.Dialog logDialog;
+    private TextView logText;
+    private Runnable logRefresh;
+
+    private void showDiag() { openLog(); }
+
+    /** 日志查看器：顶栏 🐞 或长按状态条打开，自动刷新 */
+    private void openLog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(20), dp(20), dp(14));
+
+        TextView title = new TextView(this);
+        title.setText(Loc.tr("日志"));
+        title.setTextSize(17f);
+        title.setTextColor(uiText);
+        box.addView(title);
+
+        logText = new TextView(this);
+        logText.setTextSize(9.5f);
+        logText.setTextColor(0xFFBFD8F0);
+        logText.setTextIsSelectable(true);
+        logText.setTypeface(Typeface.MONOSPACE);
+        logText.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable lbg = new GradientDrawable();
+        lbg.setColor(0xFF0A0F18);
+        lbg.setCornerRadius(dp(14));
+        logText.setBackground(lbg);
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(logText);
+        box.addView(sv, new LinearLayout.LayoutParams(MATCH, dp(380)));
+
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setPadding(0, dp(12), 0, 0);
+        TextView copyBtn = pillButton(Loc.tr("复制"), 0x22FFFFFF, 0xFFEAF2FF);
+        copyBtn.setOnClickListener(v -> {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("lia-log", Diag.dump()));
+                Toast.makeText(this, Loc.tr("已复制"), Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignore) {}
+        });
+        TextView refreshBtn = pillButton(Loc.tr("刷新"), 0x22FFFFFF, 0xFFEAF2FF);
+        refreshBtn.setOnClickListener(v -> refreshLog());
+        TextView closeBtn = pillButton(Loc.tr("关闭"), 0x22FFFFFF, 0xFFEAF2FF);
+        closeBtn.setOnClickListener(v -> {
+            if (logDialog != null) logDialog.dismiss();
+        });
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, WRAP, 1f);
+        blp.leftMargin = dp(3);
+        blp.rightMargin = dp(3);
+        btns.addView(copyBtn, blp);
+        btns.addView(refreshBtn, blp);
+        btns.addView(closeBtn, blp);
+        box.addView(btns);
+
+        GradientDrawable panel = new GradientDrawable();
+        panel.setColor(0xF00E1420);
+        panel.setCornerRadius(dp(26));
+        panel.setStroke(dp(1), 0x40FFFFFF);
+        box.setBackground(panel);
+
+        logDialog = new android.app.Dialog(this);
+        logDialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        logDialog.setContentView(box);
+        logDialog.setOnDismissListener(d -> {
+            if (logRefresh != null) h.removeCallbacks(logRefresh);
+            logRefresh = null;
+            logText = null;
+        });
+        logDialog.show();
+        if (logDialog.getWindow() != null) {
+            logDialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0x00000000));
+            android.view.WindowManager.LayoutParams lp = logDialog.getWindow().getAttributes();
+            lp.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+            logDialog.getWindow().setAttributes(lp);
+        }
+        refreshLog();
+    }
+
+    private void refreshLog() {
+        if (logText == null) return;
         String all = Diag.dump();
         String[] lines = all.split("\n");
-        int from = Math.max(0, lines.length - 40);
+        int from = Math.max(0, lines.length - 200);
         StringBuilder sb = new StringBuilder();
         for (int i = from; i < lines.length; i++) sb.append(lines[i]).append('\n');
-        TextView tv = new TextView(this);
-        tv.setTextSize(10f);
-        tv.setTextIsSelectable(true);
-        tv.setPadding(dp(16), dp(12), dp(16), dp(12));
-        tv.setText(sb.toString());
-        ScrollView sv = new ScrollView(this);
-        sv.addView(tv);
-        new AlertDialog.Builder(this)
-                .setTitle(Loc.tr("运行日志（长按状态条打开）"))
-                .setView(sv)
-                .setPositiveButton(Loc.tr("关闭"), null)
-                .show();
+        logText.setText(sb.toString());
+        if (logRefresh == null) {
+            logRefresh = new Runnable() {
+                @Override public void run() {
+                    if (logText == null) return;
+                    refreshLog();
+                    h.postDelayed(this, 1500);
+                }
+            };
+        }
+        h.removeCallbacks(logRefresh);
+        h.postDelayed(logRefresh, 1500);
     }
 
     /** 回忆：查看当前会话的全部对话 */

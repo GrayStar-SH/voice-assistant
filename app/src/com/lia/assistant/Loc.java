@@ -28,6 +28,10 @@ public final class Loc {
     static {
         // ---------- English ----------
         en("语言", "Language");
+        en("日志", "Logs");
+        en("复制", "Copy");
+        en("已复制", "Copied");
+        en("刷新", "Refresh");
         en("设置", "Settings");
         en("AI 接口（OpenAI 兼容）", "AI endpoint (OpenAI-compatible)");
         en("接口地址", "Endpoint URL");
@@ -121,6 +125,10 @@ public final class Loc {
 
         // ---------- 日本語 ----------
         ja("语言", "言語");
+        ja("日志", "ログ");
+        ja("复制", "コピー");
+        ja("已复制", "コピーしました");
+        ja("刷新", "更新");
         ja("设置", "設定");
         ja("AI 接口（OpenAI 兼容）", "AI エンドポイント（OpenAI 互換）");
         ja("接口地址", "エンドポイント URL");
