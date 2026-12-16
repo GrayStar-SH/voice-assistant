@@ -82,7 +82,6 @@ public class MainActivity extends Activity {
     private TextView dialogueBox;
     private TextView userLine;
     private TextView statusPill;
-    private LinearLayout bottomBar;
     private EditText inputBox;
     private TextView micBtn;
     private TextView sendBtn;
@@ -168,7 +167,7 @@ public class MainActivity extends Activity {
         startBreathing();
 
         hasMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Diag.log("===== 启动 v1.31 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        Diag.log("===== 启动 v1.32 · " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
                 + " · SDK" + android.os.Build.VERSION.SDK_INT
                 + " · 有Key=" + (!apiKey.isEmpty()) + " · 麦克风=" + hasMic + " · 常驻监听=" + alwaysListen);
         probeRecognitionService();
@@ -445,30 +444,12 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams bottomLp = new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM);
         bottomLp.leftMargin = dp(14);
         bottomLp.rightMargin = dp(14);
-        bottomLp.bottomMargin = dp(24);
+        bottomLp.bottomMargin = dp(12);
         root.addView(bottom, bottomLp);
-        bottomBar = bottom;
 
         root.setOnClickListener(v -> onScreenTap());
 
         setContentView(root);
-        setupImeWatcher();
-    }
-
-    /** 全屏模式下 adjustResize 不一定生效，这里直接按键盘高度把底部整块顶上去 */
-    private void setupImeWatcher() {
-        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-            android.graphics.Rect r = new android.graphics.Rect();
-            root.getWindowVisibleDisplayFrame(r);
-            int screenH = root.getRootView().getHeight();
-            int ime = screenH - r.bottom;
-            if (r.height() < screenH / 2) ime = 0;      // 布局还没算好时别乱推
-            if (ime < dp(80)) ime = 0;
-            if (ime > screenH / 2) ime = screenH / 2;   // 钳制，避免整条被推出屏幕
-            if (bottomBar != null) {
-                bottomBar.animate().translationY(-ime).setDuration(ime == 0 ? 140 : 0).start();
-            }
-        });
     }
 
     private void startBreathing() {
